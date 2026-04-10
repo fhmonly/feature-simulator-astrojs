@@ -1,5 +1,5 @@
 {
-  "name": "",
+  "name": "oauth-simulator-astro",
   "type": "module",
   "version": "0.0.1",
   "engines": {
@@ -13,5 +13,8 @@
   },
   "dependencies": {
     "astro": "^6.1.5"
+  },
+  "devDependencies": {
+    "@types/node": "^25.5.2"
   }
 }

@@ -1,0 +1,90 @@
+<div id="googleBtn"></div>
+<script src="https://accounts.google.com/gsi/client" async defer></script>
+<script>
+  import { emitCustomEvent } from "@/common/customEvent";
+
+  const createLogs = (message: string) => {
+    emitCustomEvent("logs:update", {
+      message,
+    });
+  };
+
+  async function getAccessToken(idToken: string) {
+    createLogs("Fetching access token...");
+    const res = await fetch("http://localhost:3000/api/auth/google/login", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({ idToken: idToken }),
+    });
+    const json = await res.json();
+
+    if (!res.ok) {
+      createLogs(json.message || "Something went wrong.");
+    }
+    return json;
+  }
+
+  async function postCreatePassword(idToken: string, password: string) {
+    createLogs("Fetching access token...");
+    const res = await fetch(
+      "http://localhost:3000/api/auth/google/create-password",
+      {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({ idToken: idToken, password }),
+      },
+    );
+    const json = await res.json();
+
+    if (!res.ok) {
+      createLogs(json.message || "Something went wrong.");
+    }
+    return json;
+  }
+
+  async function handleCredentialResponse(response: any) {
+    const idToken = response.credential;
+
+    createLogs(`ID Token: ${idToken}`);
+
+    let res = await getAccessToken(idToken);
+    let data = res.data;
+
+    if (res.message === "User doesn't have a password") {
+      let password = "";
+      do {
+        password = prompt("Please set a password before login") || "";
+      } while (password === "");
+
+      createLogs(`Set Password: ${password}`);
+
+      res = await postCreatePassword(idToken, password);
+      data = res.data;
+
+      res = await getAccessToken(idToken);
+      data = res.data;
+    }
+
+    if (data) {
+      Object.keys(data).forEach((key) => {
+        createLogs(`${key}: ${data[key]}`);
+      });
+    }
+  }
+
+  window.onload = () => {
+    google.accounts.id.initialize({
+      client_id: import.meta.env.PUBLIC_GOOGLE_CLIENT_ID,
+      callback: handleCredentialResponse,
+    });
+
+    google.accounts.id.renderButton(document.getElementById("googleBtn"), {
+      theme: "outline",
+      size: "large",
+    });
+  };
+</script>

@@ -1,11 +1,126 @@
 ---
-import Welcome from '../components/Welcome.astro';
-import Layout from '../layouts/Layout.astro';
+import GoogleOAuth from "@components/GoogleOAuth";
+import Layout from "../layouts/Layout.astro";
+import SignWithCredential from "@components/SignWithCredential";
 
 // Welcome to Astro! Wondering what to do next? Check out the Astro documentation at https://docs.astro.build
 // Don't want to use any of this? Delete everything in this file, the `assets`, `components`, and `layouts` directories, and start fresh.
 ---
 
 <Layout>
-	<Welcome />
+  <div class="login-container">
+    <p style="padding-bottom: 10px">Login With:</p>
+
+    <div style="display: flex; gap: 10px; width: 100%; flex-direction: column">
+      <SignWithCredential />
+      <GoogleOAuth />
+    </div>
+  </div>
+
+  <div style="width: 100%;">
+    <div style="padding-bottom: 10px; display: flex; align-items: center;">
+      <p>OAuth Logs:</p>
+      <button type="button" id="clear-logs" style="margin-left: auto;"
+        >Clear Logs</button
+      >
+    </div>
+    <div class="oauth-logs"></div>
+    <template id="oauth-logs-template">
+      <p>
+        [ <span class="time"></span> ]
+        <span class="message"></span>
+      </p>
+    </template>
+  </div>
 </Layout>
+
+<script>
+  import { listenCustomEvent } from "@/common/customEvent";
+
+  const oauthLogs = document.querySelector(".oauth-logs");
+
+  listenCustomEvent<{ message: string }>("logs:update", (event) => {
+    if (!oauthLogs) return;
+
+    const template = document.querySelector<HTMLTemplateElement>(
+      "#oauth-logs-template",
+    );
+    if (!template) return;
+
+    const node = template.content.cloneNode(true) as DocumentFragment;
+
+    const timeEl = node.querySelector<HTMLElement>(".time");
+    const msgEl = node.querySelector<HTMLElement>(".message");
+
+    if (!timeEl || !msgEl) return;
+
+    const time = new Date()
+      .toLocaleTimeString("id-ID", {
+        hour: "2-digit",
+        minute: "2-digit",
+        second: "2-digit",
+        hour12: false,
+      })
+      .replace(/\./g, ":");
+
+    timeEl.textContent = time;
+    msgEl.textContent = event.detail.message;
+
+    oauthLogs.appendChild(node);
+
+    oauthLogs.scrollTop = oauthLogs.scrollHeight;
+  });
+
+  document.querySelector("#clear-logs")?.addEventListener("click", () => {
+    if (!oauthLogs) return;
+    oauthLogs.innerHTML = "";
+  });
+</script>
+
+<style is:global>
+  .login-container {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+  }
+
+  .oauth-logs {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    max-height: 300px;
+    overflow-y: scroll;
+    background-color: #333;
+    min-height: 300px;
+    border-radius: 5px;
+    padding: 10px;
+  }
+
+  .oauth-logs p {
+    color: #fff;
+  }
+
+  .oauth-logs .time {
+    color: #2196f3;
+  }
+  .oauth-logs .message {
+    max-width: 100%;
+    overflow-wrap: anywhere;
+    word-break: break-word;
+    color: #fff;
+  }
+
+  #clear-logs {
+    cursor: pointer;
+    border: none;
+    background: #f44336;
+    color: #fff;
+    padding: 5px 10px;
+    border-radius: 5px;
+  }
+
+  #clear-logs:hover {
+    background: #d32f2f;
+  }
+</style>
