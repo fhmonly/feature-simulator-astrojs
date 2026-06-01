@@ -1,0 +1,45 @@
+---
+const menu = [
+  {
+    name: "Home",
+    url: "/",
+  },
+  {
+    name: "Oauth",
+    url: "/oauth",
+  },
+  {
+    name: "Payment Gateway",
+    url: "/payment",
+  },
+];
+---
+
+<div style="display: flex; gap: 10px; margin: 10px;">
+  {
+    menu.map((v) => (
+      <a href={v.url} class="menu-item">
+        {v.name}
+      </a>
+    ))
+  }
+</div>
+
+<style>
+  .menu-item {
+    display: inline-block;
+    padding: 10px 16px;
+
+    background-color: #2563eb;
+    color: white;
+
+    text-decoration: none;
+    border-radius: 8px;
+
+    transition: background-color 0.2s ease;
+  }
+
+  .menu-item:hover {
+    background-color: #1d4ed8;
+  }
+</style>

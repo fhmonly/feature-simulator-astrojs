@@ -1,0 +1,156 @@
+---
+import LogsContainer from "@components/LogsContainer";
+import Layout from "@layouts/Layout";
+---
+
+<Layout>
+  <div class="login-container">
+    <form action="" style="display: flex; flex-direction: column; gap: 10px">
+      <div style="display: flex; flex-direction: column; gap: 5px">
+        <label for="">Product ID</label>
+        <div style="display: flex; gap: 5px">
+          <input type="text" readonly id="product-id" name="productId" />
+          <button type="button" id="generate-product-id">Refresh</button>
+        </div>
+      </div>
+      <div style="display: flex; flex-direction: column; gap: 5px">
+        <label for="">Amount</label>
+        <input type="text" name="amount" />
+      </div>
+      <p>Status: <span id="trx-status">Unchecked</span></p>
+      <button type="submit">Pay</button>
+    </form>
+
+    <div style="display: flex; gap: 10px; width: 100%; flex-direction: column">
+    </div>
+  </div>
+
+  <LogsContainer logsName="Payment Logs" />
+
+  <Fragment slot="head">
+    <script
+      type="text/javascript"
+      src="https://app.sandbox.midtrans.com/snap/snap.js"
+      data-client-key={import.meta.env.PUBLIC_MIDTRANS_CLIENT_KEY}></script>
+  </Fragment>
+</Layout>
+<script>
+  import { emitCustomEvent } from "@/common/customEvent";
+
+  const createLogs = (message: string) => {
+    emitCustomEvent("logs:update", {
+      message,
+    });
+  };
+
+  const productId = document.getElementById("product-id") as HTMLInputElement;
+  const refreshBtn = document.querySelector(
+    "#generate-product-id",
+  ) as HTMLButtonElement;
+
+  const trxStatus = document.querySelector("#trx-status") as HTMLSpanElement;
+
+  function generateProductId() {
+    const random = Math.random().toString(36).substring(2, 9);
+    productId.value = random;
+  }
+  refreshBtn.addEventListener("click", generateProductId);
+  generateProductId();
+
+  const form = document.querySelector("form") as HTMLFormElement;
+  form.addEventListener("submit", (e) => {
+    e.preventDefault();
+    const formData = new FormData(form);
+    const formDataObj = Object.fromEntries(formData);
+
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => controller.abort(), 5000);
+
+    createLogs(`Make payment...`);
+    createLogs(
+      `Product ID: ${formDataObj.productId}, Amount: ${formDataObj.amount}`,
+    );
+
+    trxStatus.textContent = "Pending...";
+
+    fetch("http://localhost:3000/api/payment/generate-token", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        orderId: formDataObj.productId,
+        amount: formDataObj.amount,
+      }),
+      signal: controller.signal,
+    })
+      .then((res) => {
+        if (!res.ok) {
+          throw new Error(`Error: ${res.status} ${res.statusText}`);
+        }
+        return res.json();
+      })
+      .then(
+        (data: {
+          data?: {
+            token?: string;
+          };
+        }) => {
+          const token = data?.data?.token;
+          if (token) {
+            createLogs(`Token: ${token}`);
+
+            snap.pay(token, {
+              onSuccess: (result) => {
+                createLogs("Payment success!");
+                createLogs(JSON.stringify(result, null, 2));
+
+                fetch("http://localhost:3000/api/payment/update-status", {
+                  method: "POST",
+                  headers: {
+                    "Content-Type": "application/json",
+                  },
+                  body: JSON.stringify({ orderId: formDataObj.productId }),
+                })
+                  .then((res) => {
+                    if (!res.ok) {
+                      createLogs(`Error while updating status.`);
+                      createLogs(`Error: ${res.status} ${res.statusText}`);
+                    }
+                    trxStatus.textContent = "Unchecked";
+                    return res.json();
+                  })
+                  .then((data) => {
+                    createLogs(
+                      `Checking Status for Transaction ID: ${data.data.order_id}`,
+                    );
+                    createLogs(
+                      `Transaction Status: ${JSON.stringify(data.data.status)}`,
+                    );
+                  });
+              },
+              onPending: (result) => {
+                createLogs("Payment pending!");
+                createLogs(JSON.stringify(result, null, 2));
+              },
+              onError: (result) => {
+                createLogs("Payment failed!");
+                createLogs(JSON.stringify(result, null, 2));
+              },
+            });
+          } else {
+            throw new Error("Failed to get token");
+          }
+        },
+      )
+      .catch((err) => {
+        if (err.name === "AbortError") {
+          createLogs("Request timed out!");
+        }
+        createLogs(err.message || "Something went wrong.");
+      })
+      .finally(() => {
+        clearTimeout(timeoutId);
+      });
+  });
+</script>

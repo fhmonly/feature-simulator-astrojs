@@ -1,0 +1,22 @@
+---
+import GoogleOAuth from "@components/GoogleOAuth";
+import LogsContainer from "@components/LogsContainer";
+import SignWithCredential from "@components/SignWithCredential";
+import Layout from "../layouts/Layout.astro";
+
+// Welcome to Astro! Wondering what to do next? Check out the Astro documentation at https://docs.astro.build
+// Don't want to use any of this? Delete everything in this file, the `assets`, `components`, and `layouts` directories, and start fresh.
+---
+
+<Layout>
+  <div class="login-container">
+    <p style="padding-bottom: 10px">Login With:</p>
+
+    <div style="display: flex; gap: 10px; width: 100%; flex-direction: column">
+      <SignWithCredential />
+      <GoogleOAuth />
+    </div>
+  </div>
+
+  <LogsContainer logsName="OAuth Logs" />
+</Layout>

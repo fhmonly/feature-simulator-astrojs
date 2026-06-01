@@ -1,0 +1,113 @@
+---
+interface Props {
+  logsName: string;
+}
+const { logsName } = Astro.props;
+---
+
+<div style="width: 100%;">
+  <div style="padding-bottom: 10px; display: flex; align-items: center;">
+    <p>{logsName}:</p>
+    <button type="button" id="clear-logs" style="margin-left: auto;"
+      >Clear Logs</button
+    >
+  </div>
+  <div class="logs-container"></div>
+  <template id="template-logs">
+    <p>
+      [ <span class="time"></span> ]
+      <span class="message"></span>
+    </p>
+  </template>
+</div>
+
+<script>
+  import { listenCustomEvent } from "@/common/customEvent";
+
+  const logsContainer = document.querySelector(".logs-container");
+
+  listenCustomEvent<{ message: string }>("logs:update", (event) => {
+    if (!logsContainer) return;
+
+    const template =
+      document.querySelector<HTMLTemplateElement>("#template-logs");
+    if (!template) return;
+
+    const node = template.content.cloneNode(true) as DocumentFragment;
+
+    const timeEl = node.querySelector<HTMLElement>(".time");
+    const msgEl = node.querySelector<HTMLElement>(".message");
+
+    if (!timeEl || !msgEl) return;
+
+    const time = new Date()
+      .toLocaleTimeString("id-ID", {
+        hour: "2-digit",
+        minute: "2-digit",
+        second: "2-digit",
+        hour12: false,
+      })
+      .replace(/\./g, ":");
+
+    timeEl.textContent = time;
+    msgEl.textContent = event.detail.message;
+
+    logsContainer.appendChild(node);
+
+    logsContainer.scrollTop = logsContainer.scrollHeight;
+  });
+
+  document.querySelector("#clear-logs")?.addEventListener("click", () => {
+    if (!logsContainer) return;
+    logsContainer.innerHTML = "";
+  });
+</script>
+
+<style is:global>
+  .login-container {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+  }
+
+  .logs-container {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    max-height: 300px;
+    overflow-y: scroll;
+    background-color: #333;
+    min-height: 300px;
+    border-radius: 5px;
+    padding: 10px;
+    margin-bottom: 20px;
+  }
+
+  .logs-container p {
+    color: #fff;
+  }
+
+  .logs-container .time {
+    color: #2196f3;
+  }
+  .logs-container .message {
+    max-width: 100%;
+    overflow-wrap: anywhere;
+    word-break: break-word;
+    color: #fff;
+  }
+
+  #clear-logs {
+    cursor: pointer;
+    border: none;
+    background: #f44336;
+    color: #fff;
+    padding: 5px 10px;
+    border-radius: 5px;
+  }
+
+  #clear-logs:hover {
+    background: #d32f2f;
+  }
+</style>

@@ -1,3 +1,7 @@
+---
+import Nav from "@components/Nav";
+---
+
 <!doctype html>
 <html lang="en">
   <head>
@@ -12,8 +16,10 @@
       rel="stylesheet"
       type="text/css"
     />
+    <slot name="head" />
   </head>
   <body>
+    <Nav />
     <div class="container">
       <slot />
     </div>
@@ -25,10 +31,13 @@
     box-sizing: border-box;
     margin: 0;
     padding: 0;
-    color: #333;
     font-size: 16px;
     font-weight: 400;
     line-height: 1.5;
+  }
+  body {
+    background: #0e0e0e;
+    color: #fff;
   }
 </style>
 
